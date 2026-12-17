@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Excel для логиста — Интерактивный курс и тренажер</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
     <header class="app-header">
@@ -21,11 +21,14 @@
                 <div id="progress-fill" class="progress-fill"></div>
             </div>
         </div>
-        <button id="hotkeys-btn" class="btn-secondary">⌨️ Шпаргалка</button>
+        <div class="header-actions">
+            <button id="layout-btn" class="btn-secondary" title="Переключить расположение теории и таблицы">⇄ Вид экрана</button>
+            <button id="hotkeys-btn" class="btn-secondary">⌨️ Шпаргалка</button>
+        </div>
     </header>
 
-    <div class="main-container">
-        <!-- Левая колонка: Навигация + Теория -->
+    <div id="main-container" class="main-container">
+        <!-- Левая/верхняя колонка: Навигация + Теория -->
         <aside class="sidebar">
             <div class="module-selector">
                 <label for="module-select">Модуль курса:</label>
@@ -43,12 +46,15 @@
             </div>
         </aside>
 
-        <!-- Правая колонка: Табличный симулятор -->
+        <!-- Правая/нижняя колонка: Табличный симулятор -->
         <main class="workspace">
-            <div class="formula-bar">
-                <div id="active-cell-label" class="cell-address">A1</div>
-                <div class="fx-icon">fx</div>
-                <input type="text" id="formula-input" placeholder="Введите значение или формулу (например, =B2*$E$1)..." autocomplete="off">
+            <div class="formula-wrapper">
+                <div class="formula-bar">
+                    <div id="active-cell-label" class="cell-address">A1</div>
+                    <div class="fx-icon">fx</div>
+                    <input type="text" id="formula-input" placeholder="Введите значение или формулу (кликните по ячейке для вставки адреса)..." autocomplete="off">
+                </div>
+                <div id="formula-helper" class="formula-helper hidden"></div>
             </div>
 
             <div class="grid-container">
@@ -100,6 +106,6 @@
     <script src="module8.js"></script>
 
     <!-- Запуск движка тренажера -->
-    <script src="engine.js"></script>
+    <script src="engine.js?v=3"></script>
 </body>
 </html>
