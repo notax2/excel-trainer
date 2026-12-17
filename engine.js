@@ -3,6 +3,13 @@ let currentLessonIdx = 0;
 let selectedCell = "A1";
 let sheetData = {};
 let completedLessons = JSON.parse(localStorage.getItem("excel_logistics_done") || "[]");
+let failedAttempts = 0;
+let isInlineEditing = false;
+
+// Переменные для протягивания маркера заполнения (Fill Handle)
+let isDraggingFill = false;
+let fillSourceCell = null;
+let fillTargetCells = [];
 
 const COL_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
 
@@ -70,6 +77,8 @@ function initModuleSelect() {
 function loadLesson(modIdx, lessIdx) {
     currentModuleIdx = modIdx;
     currentLessonIdx = lessIdx;
+    failedAttempts = 0;
+    isInlineEditing = false;
     document.getElementById("module-select").value = modIdx;
 
     const mod = window.COURSE_MODULES[modIdx];
@@ -88,6 +97,7 @@ function loadLesson(modIdx, lessIdx) {
     document.getElementById("lesson-title").textContent = lesson.title;
     document.getElementById("lesson-theory").innerHTML = lesson.theory;
     document.getElementById("lesson-task").innerHTML = lesson.task;
+    document.getElementById("solution-btn").classList.add("hidden");
     hideFeedback();
     hideFormulaHelper();
 
@@ -144,7 +154,9 @@ function renderGrid(lesson) {
                 td.classList.add("readonly-cell");
             }
 
-            td.addEventListener("mousedown", (e) => handleCellClick(e, addr));
+            td.addEventListener("mousedown", (e) => handleCellMouseDown(e, addr));
+            td.addEventListener("mouseenter", () => handleCellMouseEnter(addr));
+            td.addEventListener("dblclick", () => startInlineEdit(addr));
             tr.appendChild(td);
         }
         tbody.appendChild(tr);
@@ -153,28 +165,40 @@ function renderGrid(lesson) {
     recalculateAll();
 }
 
-// Обработка клика по ячейке: либо выделяем её, либо вставляем адрес в активную формулу
-function handleCellClick(e, clickedAddr) {
-    const formulaInput = document.getElementById("formula-input");
-    const val = formulaInput.value;
+function isCellLocked(addr) {
+    const lesson = window.COURSE_MODULES[currentModuleIdx].lessons[currentLessonIdx];
+    return addr.endsWith("1") || (lesson.initialData[addr] !== undefined && !lesson.targets[addr]);
+}
 
-    // Если сейчас вводится формула (начинается с =) и кликнули по другой ячейке
-    if (!formulaInput.disabled && val.startsWith("=") && clickedAddr !== selectedCell) {
+function handleCellMouseDown(e, clickedAddr) {
+    if (e.target.classList.contains("fill-handle")) return;
+
+    const formulaInput = document.getElementById("formula-input");
+    const activeInput = isInlineEditing ? document.querySelector(".inline-cell-editor") : formulaInput;
+    const val = activeInput ? activeInput.value : "";
+
+    // Если сейчас вводится формула и кликнули по другой ячейке — подставляем адрес
+    if (activeInput && !activeInput.disabled && val.startsWith("=") && clickedAddr !== selectedCell) {
         const lastChar = val.slice(-1);
         if (/[=+\-*/(;:<>,\s]/.test(lastChar)) {
             e.preventDefault();
-            const cursorPos = formulaInput.selectionStart || val.length;
+            const cursorPos = activeInput.selectionStart || val.length;
             const newVal = val.slice(0, cursorPos) + clickedAddr + val.slice(cursorPos);
+            activeInput.value = newVal;
             formulaInput.value = newVal;
             sheetData[selectedCell] = newVal;
             recalculateAll();
             updateFormulaHelper(newVal);
-            formulaInput.focus();
-            formulaInput.setSelectionRange(cursorPos + clickedAddr.length, cursorPos + clickedAddr.length);
+            highlightReferencedCells(newVal);
+            activeInput.focus();
+            activeInput.setSelectionRange(cursorPos + clickedAddr.length, cursorPos + clickedAddr.length);
             return;
         }
     }
 
+    if (isInlineEditing && clickedAddr !== selectedCell) {
+        finishInlineEdit();
+    }
     selectCell(clickedAddr);
 }
 
@@ -185,20 +209,208 @@ function selectCell(addr) {
     });
     document.getElementById("active-cell-label").textContent = addr;
 
-    const lesson = window.COURSE_MODULES[currentModuleIdx].lessons[currentLessonIdx];
     const formulaInput = document.getElementById("formula-input");
-    const isLocked = addr.endsWith("1") || (lesson.initialData[addr] !== undefined && !lesson.targets[addr]);
+    const locked = isCellLocked(addr);
 
     formulaInput.value = sheetData[addr] !== undefined ? sheetData[addr] : "";
-    formulaInput.disabled = isLocked;
+    formulaInput.disabled = locked;
     updateFormulaHelper(formulaInput.value);
+    highlightReferencedCells(formulaInput.value);
+    renderFillHandle();
 
-    if (!isLocked) {
+    if (!locked && !isInlineEditing) {
         formulaInput.focus();
     }
 }
 
-// Переключение знаков $ по нажатию F4 (как в Excel)
+// Прямой ввод текста прямо внутри ячейки
+function startInlineEdit(addr, initialChar = null) {
+    if (isCellLocked(addr) || isInlineEditing) return;
+    isInlineEditing = true;
+
+    const td = document.querySelector(`#excel-grid td[data-addr="${addr}"]`);
+    const currentVal = initialChar !== null ? initialChar : (sheetData[addr] !== undefined ? String(sheetData[addr]) : "");
+
+    td.innerHTML = "";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "inline-cell-editor";
+    input.value = currentVal;
+
+    const formulaInput = document.getElementById("formula-input");
+    formulaInput.value = currentVal;
+
+    input.addEventListener("input", (e) => {
+        sheetData[addr] = e.target.value;
+        formulaInput.value = e.target.value;
+        updateFormulaHelper(e.target.value);
+        highlightReferencedCells(e.target.value);
+    });
+
+    input.addEventListener("keydown", (e) => {
+        if (e.key === "F4") {
+            e.preventDefault();
+            toggleDollarSign(input);
+            formulaInput.value = input.value;
+            return;
+        }
+        if (e.key === "Enter") {
+            e.preventDefault();
+            finishInlineEdit();
+            moveSelection(1, 0);
+        } else if (e.key === "Tab") {
+            e.preventDefault();
+            finishInlineEdit();
+            moveSelection(0, 1);
+        } else if (e.key === "Escape") {
+            e.preventDefault();
+            finishInlineEdit();
+            selectCell(addr);
+        }
+    });
+
+    td.appendChild(input);
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+}
+
+function finishInlineEdit() {
+    if (!isInlineEditing) return;
+    isInlineEditing = false;
+    recalculateAll();
+    renderFillHandle();
+}
+
+// Зелёный квадратик в углу ячейки для протягивания формул (Fill Handle)
+function renderFillHandle() {
+    document.querySelectorAll(".fill-handle").forEach(el => el.remove());
+    if (isCellLocked(selectedCell) || isInlineEditing) return;
+
+    const td = document.querySelector(`#excel-grid td[data-addr="${selectedCell}"]`);
+    if (!td) return;
+
+    const handle = document.createElement("div");
+    handle.className = "fill-handle";
+    handle.title = "Потяните вниз или вправо, чтобы скопировать формулу с автосдвигом ссылок";
+
+    handle.addEventListener("mousedown", (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        isDraggingFill = true;
+        fillSourceCell = selectedCell;
+        fillTargetCells = [];
+    });
+
+    td.appendChild(handle);
+}
+
+function handleCellMouseEnter(hoverAddr) {
+    if (!isDraggingFill || !fillSourceCell) return;
+
+    document.querySelectorAll("#excel-grid td").forEach(td => td.classList.remove("fill-preview"));
+    fillTargetCells = [];
+
+    const sCol = COL_LETTERS.indexOf(fillSourceCell.match(/[A-Z]+/)[0]);
+    const sRow = parseInt(fillSourceCell.match(/\d+/)[0], 10);
+    const hCol = COL_LETTERS.indexOf(hoverAddr.match(/[A-Z]+/)[0]);
+    const hRow = parseInt(hoverAddr.match(/\d+/)[0], 10);
+
+    // Протягивание вниз по столбцу
+    if (sCol === hCol && hRow > sRow) {
+        for (let r = sRow + 1; r <= hRow; r++) {
+            const addr = `${COL_LETTERS[sCol]}${r}`;
+            if (!isCellLocked(addr)) {
+                fillTargetCells.push(addr);
+                const td = document.querySelector(`#excel-grid td[data-addr="${addr}"]`);
+                if (td) td.classList.add("fill-preview");
+            }
+        }
+    }
+    // Протягивание вправо по строке
+    else if (sRow === hRow && hCol > sCol) {
+        for (let c = sCol + 1; c <= hCol; c++) {
+            const addr = `${COL_LETTERS[c]}${sRow}`;
+            if (!isCellLocked(addr)) {
+                fillTargetCells.push(addr);
+                const td = document.querySelector(`#excel-grid td[data-addr="${addr}"]`);
+                if (td) td.classList.add("fill-preview");
+            }
+        }
+    }
+}
+
+document.addEventListener("mouseup", () => {
+    if (!isDraggingFill) return;
+    isDraggingFill = false;
+
+    document.querySelectorAll("#excel-grid td").forEach(td => td.classList.remove("fill-preview"));
+
+    if (fillSourceCell && fillTargetCells.length > 0) {
+        const sourceRaw = sheetData[fillSourceCell];
+        const sCol = COL_LETTERS.indexOf(fillSourceCell.match(/[A-Z]+/)[0]);
+        const sRow = parseInt(fillSourceCell.match(/\d+/)[0], 10);
+
+        fillTargetCells.forEach(targetAddr => {
+            const tCol = COL_LETTERS.indexOf(targetAddr.match(/[A-Z]+/)[0]);
+            const tRow = parseInt(targetAddr.match(/\d+/)[0], 10);
+            sheetData[targetAddr] = shiftFormulaReferences(sourceRaw, tCol - sCol, tRow - sRow);
+        });
+
+        recalculateAll();
+        renderFillHandle();
+    }
+
+    fillSourceCell = null;
+    fillTargetCells = [];
+});
+
+// Умный сдвиг ссылок при протягивании (учитывает знаки $)
+function shiftFormulaReferences(rawVal, dCol, dRow) {
+    if (rawVal === undefined) return "";
+    const str = String(rawVal);
+    if (!str.startsWith("=")) return rawVal;
+
+    return str.replace(/(\$?)([A-Z]+)(\$?)(\d+)/gi, (match, colLock, colStr, rowLock, rowStr) => {
+        let newCol = colStr.toUpperCase();
+        let newRow = parseInt(rowStr, 10);
+
+        if (!colLock) {
+            const colIdx = COL_LETTERS.indexOf(newCol);
+            if (colIdx !== -1) {
+                const shiftedIdx = Math.max(0, Math.min(COL_LETTERS.length - 1, colIdx + dCol));
+                newCol = COL_LETTERS[shiftedIdx];
+            }
+        }
+        if (!rowLock) {
+            newRow = Math.max(1, newRow + dRow);
+        }
+        return `${colLock}${newCol}${rowLock}${newRow}`;
+    });
+}
+
+// Цветная подсветка ячеек, упоминаемых в текущей формуле
+function highlightReferencedCells(formulaText) {
+    document.querySelectorAll("#excel-grid td").forEach(td => {
+        td.classList.remove("ref-highlight-0", "ref-highlight-1", "ref-highlight-2");
+    });
+
+    if (!formulaText || !String(formulaText).startsWith("=")) return;
+
+    const refs = [];
+    const regex = /\$?([A-Z]+)\$?(\d+)/gi;
+    let match;
+    while ((match = regex.exec(formulaText)) !== null) {
+        const cleanAddr = `${match[1].toUpperCase()}${match[2]}`;
+        if (!refs.includes(cleanAddr)) refs.push(cleanAddr);
+    }
+
+    refs.forEach((addr, idx) => {
+        const td = document.querySelector(`#excel-grid td[data-addr="${addr}"]`);
+        if (td) td.classList.add(`ref-highlight-${idx % 3}`);
+    });
+}
+
+// Переключение знаков $ по нажатию F4
 function toggleDollarSign(input) {
     const pos = input.selectionStart || input.value.length;
     const text = input.value;
@@ -209,7 +421,7 @@ function toggleDollarSign(input) {
         const start = match.index;
         const end = start + match[0].length;
         if (pos >= start && pos <= end) {
-            const [full, d1, col, d2, row] = match;
+            const [, d1, col, d2, row] = match;
             let replacement = "";
             if (!d1 && !d2) replacement = `$${col}$${row}`;
             else if (d1 && d2) replacement = `${col}$${row}`;
@@ -248,7 +460,7 @@ function hideFormulaHelper() {
     document.getElementById("formula-helper").classList.add("hidden");
 }
 
-// Вычислительный движок (поддержка чисел, процентов, текста и функций)
+// Вычислительный движок
 function evaluateCell(addr, visited = new Set()) {
     if (visited.has(addr)) return "#ЦИКЛ!";
     visited.add(addr);
@@ -259,7 +471,6 @@ function evaluateCell(addr, visited = new Set()) {
 
     const str = String(raw).trim();
     if (!str.startsWith("=")) {
-        // Проверка на процент без формулы (например "20%")
         if (/^-?\d+([.,]\d+)?%$/.test(str)) {
             return parseFloat(str.replace(",", ".")) / 100;
         }
@@ -270,33 +481,25 @@ function evaluateCell(addr, visited = new Set()) {
     try {
         let expr = str.slice(1).trim();
 
-        // 1. Текстовые функции (СЖПРОБЕЛЫ, ПРОПНАЧ, ЛЕВСИМВ, ПРАВСИМВ, СЦЕПИТЬ)
+        // 1. Текстовые функции
         const textFnMatch = expr.match(/^(СЖПРОБЕЛЫ|TRIM|ПРОПНАЧ|PROPER|ЛЕВСИМВ|LEFT|ПРАВСИМВ|RIGHT|СЦЕПИТЬ|CONCAT)\((.*)\)$/i);
         if (textFnMatch) {
             const fn = textFnMatch[1].toUpperCase();
             const args = splitArgs(textFnMatch[2]);
             const resolvedArgs = args.map(a => resolveSingleValue(a, visited));
 
-            if (fn === "СЖПРОБЕЛЫ" || fn === "TRIM") {
-                return String(resolvedArgs[0] ?? "").trim().replace(/\s+/g, " ");
-            }
-            if (fn === "ПРОПНАЧ" || fn === "PROPER") {
-                return String(resolvedArgs[0] ?? "").toLowerCase().replace(/(^|\s)\S/g, l => l.toUpperCase());
-            }
-            if (fn === "ЛЕВСИМВ" || fn === "LEFT") {
-                return String(resolvedArgs[0] ?? "").slice(0, Number(resolvedArgs[1]) || 1);
-            }
+            if (fn === "СЖПРОБЕЛЫ" || fn === "TRIM") return String(resolvedArgs[0] ?? "").trim().replace(/\s+/g, " ");
+            if (fn === "ПРОПНАЧ" || fn === "PROPER") return String(resolvedArgs[0] ?? "").toLowerCase().replace(/(^|\s)\S/g, l => l.toUpperCase());
+            if (fn === "ЛЕВСИМВ" || fn === "LEFT") return String(resolvedArgs[0] ?? "").slice(0, Number(resolvedArgs[1]) || 1);
             if (fn === "ПРАВСИМВ" || fn === "RIGHT") {
                 const s = String(resolvedArgs[0] ?? "");
                 const n = Number(resolvedArgs[1]) || 1;
                 return s.slice(-n);
             }
-            if (fn === "СЦЕПИТЬ" || fn === "CONCAT") {
-                return resolvedArgs.join("");
-            }
+            if (fn === "СЦЕПИТЬ" || fn === "CONCAT") return resolvedArgs.join("");
         }
 
-        // 2. Функции округления (ОКРУГЛ, ОКРУГЛВВЕРХ, ОКРУГЛВНИЗ)
+        // 2. Функции округления
         const roundMatch = expr.match(/^(ОКРУГЛ|ROUND|ОКРУГЛВВЕРХ|ROUNDUP|ОКРУГЛВНИЗ|ROUNDDOWN)\((.*)\)$/i);
         if (roundMatch) {
             const fn = roundMatch[1].toUpperCase();
@@ -311,7 +514,7 @@ function evaluateCell(addr, visited = new Set()) {
             if (fn === "ОКРУГЛВНИЗ" || fn === "ROUNDDOWN") return Math.floor(num * factor + 1e-9) / factor;
         }
 
-        // 3. Базовые математические и статистические выражения
+        // 3. Математика и статистика
         return evaluateMathExpression(expr, visited);
     } catch (e) {
         return "#ЗНАЧ!";
@@ -319,7 +522,6 @@ function evaluateCell(addr, visited = new Set()) {
 }
 
 function splitArgs(argStr) {
-    // Поддерживаем и точку с запятой (русский Excel), и запятую (английский Excel)
     const sep = argStr.includes(";") ? ";" : ",";
     return argStr.split(sep).map(s => s.trim());
 }
@@ -339,7 +541,6 @@ function resolveSingleValue(token, visited) {
 function evaluateMathExpression(rawExpr, visited) {
     let expr = rawExpr.toUpperCase().replace(/,/g, ".");
 
-    // Поддержка диапазонных функций: СУММ, СРЗНАЧ, МИН, МАКС, СЧЁТ, СЧЁТЗ
     expr = expr.replace(/(СУММ|SUM|СРЗНАЧ|AVERAGE|МИН|MIN|МАКС|MAX|СЧЁТЗ|COUNTA|СЧЁТ|СЧЕТ|COUNT)\(\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)\)/g, (_, fn, c1, r1, c2, r2) => {
         const allVals = getRangeValues(`${c1}${r1}`, `${c2}${r2}`, visited, true);
         const numVals = allVals.filter(v => typeof v === "number");
@@ -353,10 +554,8 @@ function evaluateMathExpression(rawExpr, visited) {
         return 0;
     });
 
-    // Поддержка процентов (например 15% -> (15/100))
     expr = expr.replace(/(\d+(?:\.\d+)?)%/g, "($1/100)");
 
-    // Подстановка значений ячеек
     let hasTextError = false;
     expr = expr.replace(/\$?([A-Z]+)\$?(\d+)/g, (_, col, row) => {
         const refAddr = `${col}${row}`;
@@ -371,8 +570,6 @@ function evaluateMathExpression(rawExpr, visited) {
     });
 
     if (hasTextError) return hasTextError;
-
-    // Проверка на неизвестные имена функций (ошибка #ИМЯ?)
     if (/[А-ЯA-Z_]+/i.test(expr)) return "#ИМЯ?";
     if (!/^[0-9+\-*/().\s]+$/.test(expr)) return "#ОШИБКА!";
 
@@ -402,12 +599,15 @@ function getRangeValues(startAddr, endAddr, visited, includeNonNumbers = false) 
 function recalculateAll() {
     document.querySelectorAll("#excel-grid td").forEach(td => {
         const addr = td.dataset.addr;
-        const val = evaluateCell(addr);
-        td.textContent = val;
+        if (isInlineEditing && addr === selectedCell) return;
+        td.textContent = evaluateCell(addr);
     });
+    if (!isInlineEditing) renderFillHandle();
 }
 
 function checkSolution() {
+    if (isInlineEditing) finishInlineEdit();
+
     const mod = window.COURSE_MODULES[currentModuleIdx];
     const lesson = mod.lessons[currentLessonIdx];
     const targetEntries = Object.entries(lesson.targets);
@@ -458,6 +658,8 @@ function checkSolution() {
     });
 
     if (allCorrect) {
+        failedAttempts = 0;
+        document.getElementById("solution-btn").classList.add("hidden");
         if (!completedLessons.includes(lesson.id)) {
             completedLessons.push(lesson.id);
             localStorage.setItem("excel_logistics_done", JSON.stringify(completedLessons));
@@ -467,6 +669,10 @@ function checkSolution() {
         }
         showSuccessWithNextButton();
     } else {
+        failedAttempts++;
+        if (failedAttempts >= 2) {
+            document.getElementById("solution-btn").classList.remove("hidden");
+        }
         showFeedback("error", "❌ Есть ошибки: " + (errorDetails[0] || "Проверьте подсвеченные красным ячейки."));
     }
 }
@@ -490,6 +696,30 @@ function showSuccessWithNextButton() {
         };
         box.appendChild(nextBtn);
     }
+}
+
+// Экспорт текущей таблицы урока в реальный файл .xlsx
+function exportCurrentSheetToXlsx() {
+    if (typeof XLSX === "undefined") {
+        showFeedback("error", "Библиотека экспорта Excel ещё загружается. Попробуйте через пару секунд.");
+        return;
+    }
+    const lesson = window.COURSE_MODULES[currentModuleIdx].lessons[currentLessonIdx];
+    const aoa = [];
+
+    for (let r = 1; r <= lesson.rows; r++) {
+        const rowArr = [];
+        for (let c = 0; c < lesson.cols; c++) {
+            const addr = `${COL_LETTERS[c]}${r}`;
+            rowArr.push(sheetData[addr] !== undefined ? sheetData[addr] : "");
+        }
+        aoa.push(rowArr);
+    }
+
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Логистика_Практика");
+    XLSX.writeFile(wb, `${lesson.id}_logistics_excel.xlsx`);
 }
 
 function showFeedback(type, text) {
@@ -520,12 +750,27 @@ function setupEventListeners() {
         sheetData[selectedCell] = e.target.value;
         recalculateAll();
         updateFormulaHelper(e.target.value);
+        highlightReferencedCells(e.target.value);
     });
 
     formulaInput.addEventListener("keydown", (e) => {
         if (e.key === "F4") {
             e.preventDefault();
             toggleDollarSign(formulaInput);
+            return;
+        }
+        // Комбинация Ctrl + D — копирование верхней формулы вниз
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") {
+            e.preventDefault();
+            const col = selectedCell.match(/[A-Z]+/)[0];
+            const row = parseInt(selectedCell.match(/\d+/)[0], 10);
+            if (row > 2 && !isCellLocked(selectedCell)) {
+                const aboveAddr = `${col}${row - 1}`;
+                sheetData[selectedCell] = shiftFormulaReferences(sheetData[aboveAddr], 0, 1);
+                formulaInput.value = sheetData[selectedCell];
+                recalculateAll();
+                highlightReferencedCells(formulaInput.value);
+            }
             return;
         }
 
@@ -549,11 +794,19 @@ function setupEventListeners() {
         document.getElementById("main-container").classList.toggle("vertical-layout");
     };
 
+    document.getElementById("export-xlsx-btn").onclick = exportCurrentSheetToXlsx;
     document.getElementById("check-btn").onclick = checkSolution;
+
     document.getElementById("hint-btn").onclick = () => {
         const lesson = window.COURSE_MODULES[currentModuleIdx].lessons[currentLessonIdx];
         showFeedback("hint", "💡 Подсказка: " + lesson.hint);
     };
+
+    document.getElementById("solution-btn").onclick = () => {
+        const lesson = window.COURSE_MODULES[currentModuleIdx].lessons[currentLessonIdx];
+        showFeedback("hint", "👁 Эталонное решение: " + lesson.hint);
+    };
+
     document.getElementById("reset-btn").onclick = () => loadLesson(currentModuleIdx, currentLessonIdx);
 
     document.getElementById("hotkeys-btn").onclick = () => document.getElementById("hotkeys-modal").classList.remove("hidden");
