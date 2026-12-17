@@ -1,12 +1,15 @@
 :root {
     --excel-green: #107c41;
-    --excel-green-dark: #0b5a2f;
-    --excel-green-light: #e6f4ea;
-    --bg-gray: #f3f4f6;
-    --border-color: #d1d5db;
-    --text-main: #1f2937;
-    --text-muted: #6b7280;
-    --target-bg: #fffbeb;
+    --excel-green-hover: #15944f;
+    --excel-green-light: rgba(16, 124, 65, 0.22);
+    --bg-app: #121417;
+    --bg-panel: #1a1d21;
+    --bg-elevated: #22262c;
+    --bg-cell-readonly: #16181c;
+    --border-color: #2e333b;
+    --text-main: #f3f4f6;
+    --text-muted: #9ca3af;
+    --target-bg: rgba(245, 158, 11, 0.14);
     --target-border: #f59e0b;
 }
 
@@ -18,22 +21,25 @@
 
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background-color: var(--bg-gray);
+    background-color: var(--bg-app);
     color: var(--text-main);
     height: 100vh;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
 }
 
 /* Шапка */
 .app-header {
-    background-color: var(--excel-green);
-    color: white;
+    background-color: #0e5a30;
+    color: #ffffff;
     padding: 10px 20px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    border-bottom: 1px solid #093d20;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    flex-shrink: 0;
 }
 
 .logo {
@@ -43,8 +49,8 @@ body {
 }
 
 .excel-badge {
-    background: white;
-    color: var(--excel-green);
+    background: #ffffff;
+    color: #0e5a30;
     font-weight: 800;
     font-size: 20px;
     width: 34px;
@@ -75,14 +81,14 @@ body {
 .progress-bar {
     width: 150px;
     height: 8px;
-    background: rgba(255,255,255,0.25);
+    background: rgba(0, 0, 0, 0.35);
     border-radius: 4px;
     overflow: hidden;
 }
 
 .progress-fill {
     height: 100%;
-    background: #a7f3d0;
+    background: #34d399;
     width: 0%;
     transition: width 0.3s ease;
 }
@@ -90,14 +96,14 @@ body {
 /* Основная сетка экрана */
 .main-container {
     display: grid;
-    grid-template-columns: 440px 1fr;
+    grid-template-columns: minmax(340px, 430px) 1fr;
     flex: 1;
     overflow: hidden;
 }
 
 /* Левая панель: Теория */
 .sidebar {
-    background: white;
+    background: var(--bg-panel);
     border-right: 1px solid var(--border-color);
     display: flex;
     flex-direction: column;
@@ -106,7 +112,7 @@ body {
 
 .module-selector {
     padding: 12px 16px;
-    background: #f9fafb;
+    background: var(--bg-elevated);
     border-bottom: 1px solid var(--border-color);
     display: flex;
     flex-direction: column;
@@ -114,19 +120,26 @@ body {
 }
 
 .module-selector label {
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 11px;
+    font-weight: 700;
     color: var(--text-muted);
     text-transform: uppercase;
+    letter-spacing: 0.5px;
 }
 
 .module-selector select {
-    padding: 8px;
+    padding: 8px 10px;
     border: 1px solid var(--border-color);
     border-radius: 6px;
     font-size: 14px;
-    background: white;
+    background: var(--bg-panel);
+    color: var(--text-main);
     cursor: pointer;
+}
+
+.module-selector select:focus {
+    outline: none;
+    border-color: #34d399;
 }
 
 .lesson-tabs {
@@ -135,7 +148,7 @@ body {
     gap: 6px;
     padding: 10px 16px;
     border-bottom: 1px solid var(--border-color);
-    background: #fff;
+    background: var(--bg-panel);
 }
 
 .lesson-tab {
@@ -143,74 +156,86 @@ body {
     border: 1px solid var(--border-color);
     border-radius: 14px;
     font-size: 12px;
-    background: white;
+    background: var(--bg-elevated);
+    color: var(--text-main);
     cursor: pointer;
     transition: all 0.15s;
 }
 
+.lesson-tab:hover {
+    border-color: #4b5563;
+}
+
 .lesson-tab.active {
     background: var(--excel-green);
-    color: white;
-    border-color: var(--excel-green);
+    color: #ffffff;
+    border-color: #34d399;
     font-weight: 600;
 }
 
 .lesson-tab.completed::after {
     content: " ✓";
+    color: #6ee7b7;
 }
 
 .theory-container {
     padding: 18px;
     overflow-y: auto;
     flex: 1;
-    line-height: 1.55;
+    line-height: 1.6;
 }
 
 .theory-container h2 {
     font-size: 18px;
     margin-bottom: 12px;
-    color: var(--excel-green-dark);
+    color: #34d399;
 }
 
 .theory-content p {
     margin-bottom: 10px;
     font-size: 14px;
+    color: #e5e7eb;
 }
 
-.theory-content code {
-    background: #f3f4f6;
-    padding: 2px 5px;
+.theory-content code,
+.task-box code,
+.hotkeys-list code {
+    background: #2b3038;
+    padding: 2px 6px;
     border-radius: 4px;
     font-family: Consolas, monospace;
-    color: #b91c1c;
+    color: #fca5a5;
     font-size: 13px;
+    border: 1px solid #3c424d;
 }
 
 .theory-tip {
     background: var(--excel-green-light);
-    border-left: 3px solid var(--excel-green);
+    border-left: 3px solid #34d399;
     padding: 10px 12px;
     margin: 12px 0;
-    font-size: 13px;
+    font-size: 13.5px;
+    color: #d1fae5;
     border-radius: 0 6px 6px 0;
 }
 
 .task-box {
     margin-top: 18px;
     padding: 14px;
-    background: #fffbeb;
-    border: 1px solid #fcd34d;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.4);
     border-radius: 8px;
 }
 
 .task-box h3 {
     font-size: 15px;
     margin-bottom: 8px;
-    color: #92400e;
+    color: #fbbf24;
 }
 
 .task-box p, .task-box li {
     font-size: 13.5px;
+    color: #f3f4f6;
 }
 
 .task-box ul {
@@ -223,14 +248,14 @@ body {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background: #fff;
+    background: var(--bg-app);
 }
 
 .formula-bar {
     display: flex;
     align-items: center;
-    padding: 6px 12px;
-    background: #f9fafb;
+    padding: 8px 12px;
+    background: var(--bg-panel);
     border-bottom: 1px solid var(--border-color);
     gap: 8px;
 }
@@ -238,9 +263,10 @@ body {
 .cell-address {
     min-width: 54px;
     text-align: center;
-    font-weight: 600;
+    font-weight: 700;
     font-size: 13px;
-    background: white;
+    background: var(--bg-elevated);
+    color: #34d399;
     border: 1px solid var(--border-color);
     padding: 4px 8px;
     border-radius: 4px;
@@ -256,43 +282,54 @@ body {
 
 #formula-input {
     flex: 1;
-    padding: 5px 10px;
+    padding: 6px 10px;
     border: 1px solid var(--border-color);
     border-radius: 4px;
     font-family: Consolas, monospace;
     font-size: 14px;
+    background: var(--bg-elevated);
+    color: #ffffff;
+}
+
+#formula-input::placeholder {
+    color: #6b7280;
 }
 
 #formula-input:focus {
     outline: none;
-    border-color: var(--excel-green);
+    border-color: #34d399;
+}
+
+#formula-input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 .grid-container {
     flex: 1;
     overflow: auto;
-    padding: 0;
+    padding: 12px;
 }
 
 .excel-grid {
     border-collapse: collapse;
     width: 100%;
-    table-layout: fixed;
+    table-layout: auto;
 }
 
 .excel-grid th, .excel-grid td {
-    border: 1px solid #e5e7eb;
-    height: 32px;
-    padding: 4px 8px;
+    border: 1px solid var(--border-color);
+    min-height: 36px;
+    padding: 8px 10px;
     font-size: 13.5px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.35;
 }
 
 .excel-grid th {
-    background: #f3f4f6;
-    color: #4b5563;
+    background: var(--bg-elevated);
+    color: var(--text-muted);
     font-weight: 600;
     text-align: center;
     user-select: none;
@@ -300,22 +337,25 @@ body {
 
 .excel-grid th.row-header {
     width: 42px;
+    min-width: 42px;
 }
 
 .excel-grid td {
     cursor: cell;
-    background: white;
+    background: var(--bg-panel);
+    color: var(--text-main);
+    min-width: 110px;
 }
 
 .excel-grid td.header-cell {
-    background: #e5e7eb;
+    background: #282d35;
     font-weight: 700;
-    color: #111827;
+    color: #ffffff;
 }
 
 .excel-grid td.readonly-cell {
-    background: #f9fafb;
-    color: #374151;
+    background: var(--bg-cell-readonly);
+    color: #d1d5db;
 }
 
 .excel-grid td.target-cell {
@@ -324,24 +364,26 @@ body {
 }
 
 .excel-grid td.selected {
-    outline: 2px solid var(--excel-green);
+    outline: 2px solid #34d399;
     outline-offset: -2px;
     z-index: 2;
     position: relative;
 }
 
 .excel-grid td.cell-correct {
-    background: #d1fae5 !important;
+    background: rgba(16, 185, 129, 0.25) !important;
+    color: #a7f3d0;
 }
 
 .excel-grid td.cell-error {
-    background: #fee2e2 !important;
+    background: rgba(239, 68, 68, 0.25) !important;
+    color: #fecaca;
 }
 
 /* Нижняя панель управления */
 .workspace-footer {
     padding: 12px 16px;
-    background: #f9fafb;
+    background: var(--bg-panel);
     border-top: 1px solid var(--border-color);
     display: flex;
     flex-direction: column;
@@ -350,6 +392,7 @@ body {
 
 .action-buttons {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
 }
 
@@ -360,26 +403,26 @@ button {
     font-weight: 600;
     cursor: pointer;
     border: 1px solid transparent;
-    transition: background 0.15s;
+    transition: all 0.15s;
 }
 
 .btn-primary {
     background: var(--excel-green);
-    color: white;
+    color: #ffffff;
 }
 
 .btn-primary:hover {
-    background: var(--excel-green-dark);
+    background: var(--excel-green-hover);
 }
 
 .btn-secondary {
-    background: white;
+    background: var(--bg-elevated);
     color: var(--text-main);
     border-color: var(--border-color);
 }
 
 .btn-secondary:hover {
-    background: #f3f4f6;
+    background: #2d323a;
 }
 
 .btn-ghost {
@@ -388,14 +431,15 @@ button {
 }
 
 .btn-ghost:hover {
-    background: #e5e7eb;
+    background: var(--bg-elevated);
+    color: var(--text-main);
 }
 
 .feedback-box {
     padding: 10px 14px;
     border-radius: 6px;
     font-size: 13.5px;
-    line-height: 1.4;
+    line-height: 1.45;
 }
 
 .feedback-box.hidden {
@@ -403,28 +447,28 @@ button {
 }
 
 .feedback-box.success {
-    background: #d1fae5;
-    color: #065f46;
-    border: 1px solid #34d399;
+    background: rgba(16, 185, 129, 0.18);
+    color: #6ee7b7;
+    border: 1px solid #10b981;
 }
 
 .feedback-box.error {
-    background: #fee2e2;
-    color: #991b1b;
-    border: 1px solid #f87171;
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+    border: 1px solid #ef4444;
 }
 
 .feedback-box.hint {
-    background: #e0f2fe;
-    color: #075985;
-    border: 1px solid #38bdf8;
+    background: rgba(56, 189, 248, 0.18);
+    color: #7dd3fc;
+    border: 1px solid #0ea5e9;
 }
 
 /* Модальное окно */
 .modal {
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,0.5);
+    background: rgba(0, 0, 0, 0.72);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -436,11 +480,14 @@ button {
 }
 
 .modal-content {
-    background: white;
+    background: var(--bg-panel);
+    color: var(--text-main);
     padding: 20px;
     border-radius: 10px;
-    max-width: 520px;
+    border: 1px solid var(--border-color);
+    max-width: 540px;
     width: 90%;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
 }
 
 .modal-header {
@@ -452,12 +499,31 @@ button {
 
 .hotkeys-list {
     padding-left: 20px;
-    line-height: 1.6;
+    line-height: 1.65;
     font-size: 14px;
 }
 
 .hotkeys-list li {
     margin-bottom: 8px;
+}
+
+/* Стилизация скроллбаров под тёмную тему */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-app);
+}
+
+::-webkit-scrollbar-thumb {
+    background: #374151;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #4b5563;
 }
 
 @media (max-width: 900px) {
