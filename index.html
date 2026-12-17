@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel для логиста — Интерактивный курс и тренажер</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="app-header">
+        <div class="logo">
+            <span class="excel-badge">X</span>
+            <div>
+                <h1>Excel для логиста</h1>
+                <span class="subtitle">Полный курс: теория + практика</span>
+            </div>
+        </div>
+        <div class="progress-wrapper">
+            <span id="progress-text">Прогресс: 0 / 0</span>
+            <div class="progress-bar">
+                <div id="progress-fill" class="progress-fill"></div>
+            </div>
+        </div>
+        <button id="hotkeys-btn" class="btn-secondary">⌨️ Шпаргалка</button>
+    </header>
+
+    <div class="main-container">
+        <!-- Левая колонка: Навигация + Теория -->
+        <aside class="sidebar">
+            <div class="module-selector">
+                <label for="module-select">Модуль курса:</label>
+                <select id="module-select"></select>
+            </div>
+            <div id="lesson-tabs" class="lesson-tabs"></div>
+
+            <div class="theory-container">
+                <h2 id="lesson-title">Загрузка...</h2>
+                <div id="lesson-theory" class="theory-content"></div>
+                <div class="task-box">
+                    <h3>🎯 Практическое задание</h3>
+                    <div id="lesson-task"></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Правая колонка: Табличный симулятор -->
+        <main class="workspace">
+            <div class="formula-bar">
+                <div id="active-cell-label" class="cell-address">A1</div>
+                <div class="fx-icon">fx</div>
+                <input type="text" id="formula-input" placeholder="Введите значение или формулу (например, =B2*$E$1)..." autocomplete="off">
+            </div>
+
+            <div class="grid-container">
+                <table id="excel-grid" class="excel-grid"></table>
+            </div>
+
+            <div class="workspace-footer">
+                <div class="action-buttons">
+                    <button id="check-btn" class="btn-primary">✅ Проверить решение</button>
+                    <button id="hint-btn" class="btn-secondary">💡 Подсказка</button>
+                    <button id="reset-btn" class="btn-ghost">🔄 Сбросить таблицу</button>
+                </div>
+                <div id="feedback-box" class="feedback-box hidden"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Модальное окно со шпаргалкой -->
+    <div id="hotkeys-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>⌨️ Главные горячие клавиши логиста в Excel</h3>
+                <button id="close-modal" class="btn-ghost">✖</button>
+            </div>
+            <ul class="hotkeys-list">
+                <li><strong>F4</strong> — закрепление ссылки (переключает <code>A1</code> → <code>$A$1</code> → <code>A$1</code> → <code>$A1</code>).</li>
+                <li><strong>Ctrl + Shift + L</strong> — включить/выключить фильтры в шапке таблицы.</li>
+                <li><strong>Ctrl + T</strong> — преобразовать диапазон в «Умную таблицу».</li>
+                <li><strong>Ctrl + Стрелка</strong> — мгновенный прыжок к краю заполненной таблицы (спасает на выгрузках из 1С на 10 000 строк).</li>
+                <li><strong>Alt + =</strong> — быстрая автосумма (<code>=СУММ(...)</code>).</li>
+                <li><strong>Ctrl + D</strong> — протянуть формулу или значение из верхней ячейки вниз.</li>
+            </ul>
+        </div>
+    </div>
+
+    <script src="tasks.js"></script>
+    <script src="engine.js"></script>
+</body>
+</html>
