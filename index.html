@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Excel для логиста — Интерактивный курс и тренажер</title>
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
+    <!-- Библиотека SheetJS для генерации реальных .xlsx файлов -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
     <header class="app-header">
@@ -22,6 +24,7 @@
             </div>
         </div>
         <div class="header-actions">
+            <button id="export-xlsx-btn" class="btn-secondary" title="Скачать текущую таблицу в формате .xlsx для работы в десктопном Excel">📥 Скачать .xlsx</button>
             <button id="layout-btn" class="btn-secondary" title="Переключить расположение теории и таблицы">⇄ Вид экрана</button>
             <button id="hotkeys-btn" class="btn-secondary">⌨️ Шпаргалка</button>
         </div>
@@ -52,7 +55,7 @@
                 <div class="formula-bar">
                     <div id="active-cell-label" class="cell-address">A1</div>
                     <div class="fx-icon">fx</div>
-                    <input type="text" id="formula-input" placeholder="Введите значение или формулу (кликните по ячейке для вставки адреса)..." autocomplete="off">
+                    <input type="text" id="formula-input" placeholder="Печатайте прямо в ячейке или здесь (клик по ячейке вставляет адрес)..." autocomplete="off">
                 </div>
                 <div id="formula-helper" class="formula-helper hidden"></div>
             </div>
@@ -65,6 +68,7 @@
                 <div class="action-buttons">
                     <button id="check-btn" class="btn-primary">✅ Проверить решение</button>
                     <button id="hint-btn" class="btn-secondary">💡 Подсказка</button>
+                    <button id="solution-btn" class="btn-warning hidden">👁 Показать ответ</button>
                     <button id="reset-btn" class="btn-ghost">🔄 Сбросить таблицу</button>
                 </div>
                 <div id="feedback-box" class="feedback-box hidden"></div>
@@ -81,11 +85,12 @@
             </div>
             <ul class="hotkeys-list">
                 <li><strong>F4</strong> — закрепление ссылки (переключает <code>A1</code> → <code>$A$1</code> → <code>A$1</code> → <code>$A1</code>).</li>
+                <li><strong>Ctrl + D</strong> — протянуть формулу или значение из верхней ячейки вниз (также можно тянуть за зелёный уголок ячейки мышкой).</li>
+                <li><strong>Стрелки / Enter / Tab</strong> — быстрая навигация по ячейкам таблицы.</li>
                 <li><strong>Ctrl + Shift + L</strong> — включить/выключить фильтры в шапке таблицы.</li>
                 <li><strong>Ctrl + T</strong> — преобразовать диапазон в «Умную таблицу».</li>
-                <li><strong>Ctrl + Стрелка</strong> — мгновенный прыжок к краю заполненной таблицы (спасает на выгрузках из 1С на 10 000 строк).</li>
+                <li><strong>Ctrl + Стрелка</strong> — мгновенный прыжок к краю заполненной таблицы.</li>
                 <li><strong>Alt + =</strong> — быстрая автосумма (<code>=СУММ(...)</code>).</li>
-                <li><strong>Ctrl + D</strong> — протянуть формулу или значение из верхней ячейки вниз.</li>
             </ul>
         </div>
     </div>
@@ -106,6 +111,6 @@
     <script src="module8.js"></script>
 
     <!-- Запуск движка тренажера -->
-    <script src="engine.js?v=3"></script>
+    <script src="engine.js?v=4"></script>
 </body>
 </html>
