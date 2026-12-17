@@ -138,14 +138,14 @@ body {
 /* Основная сетка экрана */
 .main-container {
     display: grid;
-    grid-template-columns: minmax(380px, 490px) 1fr;
+    grid-template-columns: minmax(400px, 520px) 1fr;
     flex: 1;
     overflow: hidden;
 }
 
 .main-container.vertical-layout {
     grid-template-columns: 1fr;
-    grid-template-rows: 48% 52%;
+    grid-template-rows: 50% 50%;
 }
 
 /* Левая панель: Навигация и теория */
@@ -271,6 +271,118 @@ body {
 .theory-content strong {
     color: #ffffff;
     font-weight: 600;
+}
+
+/* Дидактический блок 1: Проблематизация (Бизнес-боль логиста) */
+.edu-context {
+    background: rgba(59, 130, 246, 0.1);
+    border: 1px solid rgba(59, 130, 246, 0.28);
+    border-left: 4px solid #3b82f6;
+    padding: 12px 15px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    font-size: 13.8px;
+    color: #dbeafe;
+}
+
+.edu-context strong {
+    color: #93c5fd;
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+/* Дидактический блок 2: Пошаговый алгоритм (Нумерованный список) */
+.edu-steps {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin: 14px 0;
+}
+
+.edu-steps-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #34d399;
+    margin-bottom: 10px;
+    display: block;
+}
+
+.edu-steps ol {
+    list-style: none;
+    counter-reset: step-counter;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.edu-steps ol li {
+    counter-increment: step-counter;
+    position: relative;
+    padding-left: 28px;
+    font-size: 13.8px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.edu-steps ol li::before {
+    content: counter(step-counter);
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 20px;
+    height: 20px;
+    background: rgba(16, 185, 129, 0.2);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Дидактический блок 3: Разбор на примере (Было -> Формула -> Стало) */
+.edu-example {
+    background: #13161c;
+    border: 1px solid #303642;
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin: 14px 0;
+    font-size: 13.5px;
+    color: #e5e7eb;
+}
+
+.edu-example-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #c084fc;
+    margin-bottom: 8px;
+    display: block;
+}
+
+/* Дидактический блок 4: Типичная ошибка новичка */
+.edu-mistake {
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.28);
+    border-left: 4px solid #ef4444;
+    padding: 12px 15px;
+    border-radius: 8px;
+    margin: 14px 0;
+    font-size: 13.5px;
+    color: #fee2e2;
+}
+
+.edu-mistake strong {
+    color: #fca5a5;
 }
 
 /* Красивые кастомные списки в теории */
@@ -780,6 +892,6 @@ button.hidden {
 @media (max-width: 900px) {
     .main-container {
         grid-template-columns: 1fr;
-        grid-template-rows: 46% 54%;
+        grid-template-rows: 48% 54%;
     }
 }
