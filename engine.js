@@ -1,12 +1,11 @@
 let currentModuleIdx = 0;
 let currentLessonIdx = 0;
 let selectedCell = "A1";
-let sheetData = {}; // Хранит сырые вводы пользователя (формулы или числа)
+let sheetData = {};
 let completedLessons = JSON.parse(localStorage.getItem("excel_logistics_done") || "[]");
 
 const COL_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
-// Инициализация приложения после загрузки страницы
 document.addEventListener("DOMContentLoaded", () => {
     initModuleSelect();
     loadLesson(0, 0);
@@ -14,7 +13,6 @@ document.addEventListener("DOMContentLoaded", () => {
     updateProgress();
 });
 
-// Заполнение выпадающего списка модулей
 function initModuleSelect() {
     const select = document.getElementById("module-select");
     select.innerHTML = "";
@@ -26,14 +24,12 @@ function initModuleSelect() {
     });
 }
 
-// Загрузка выбранного модуля и урока
 function loadLesson(modIdx, lessIdx) {
     currentModuleIdx = modIdx;
     currentLessonIdx = lessIdx;
     const mod = COURSE_MODULES[modIdx];
     const lesson = mod.lessons[lessIdx];
 
-    // Обновляем вкладки уроков в левой панели
     const tabsContainer = document.getElementById("lesson-tabs");
     tabsContainer.innerHTML = "";
     mod.lessons.forEach((l, idx) => {
@@ -44,13 +40,11 @@ function loadLesson(modIdx, lessIdx) {
         tabsContainer.appendChild(btn);
     });
 
-    // Выводим теорию и текст задания
     document.getElementById("lesson-title").textContent = lesson.title;
     document.getElementById("lesson-theory").innerHTML = lesson.theory;
     document.getElementById("lesson-task").innerHTML = lesson.task;
     hideFeedback();
 
-    // Инициализируем данные таблицы для текущего урока
     sheetData = {};
     lesson.headers.forEach((h, cIdx) => {
         sheetData[`${COL_LETTERS[cIdx]}1`] = h;
@@ -61,17 +55,14 @@ function loadLesson(modIdx, lessIdx) {
 
     renderGrid(lesson);
 
-    // Автоматически выделяем первую целевую ячейку
     const targetKeys = Object.keys(lesson.targets);
     selectCell(targetKeys.length > 0 ? targetKeys[0] : "A2");
 }
 
-// Отрисовка сетки ячеек Excel
 function renderGrid(lesson) {
     const table = document.getElementById("excel-grid");
     table.innerHTML = "";
 
-    // Шапка с буквами столбцов (A, B, C...)
     const thead = document.createElement("thead");
     const headRow = document.createElement("tr");
     const cornerTh = document.createElement("th");
@@ -86,7 +77,6 @@ function renderGrid(lesson) {
     thead.appendChild(headRow);
     table.appendChild(thead);
 
-    // Строки таблицы
     const tbody = document.createElement("tbody");
     for (let r = 1; r <= lesson.rows; r++) {
         const tr = document.createElement("tr");
@@ -117,7 +107,6 @@ function renderGrid(lesson) {
     recalculateAll();
 }
 
-// Выбор активной ячейки и синхронизация со строкой формул
 function selectCell(addr) {
     selectedCell = addr;
     document.querySelectorAll("#excel-grid td").forEach(td => {
@@ -136,7 +125,103 @@ function selectCell(addr) {
     }
 }
 
-// Движок вычисления формул (поддержка русских и английских функций + ссылок с $)
+function splitArgs(argsStr) {
+    const args = [];
+    let depth = 0;
+    let current = "";
+    for (let ch of argsStr) {
+        if (ch === "(") depth++;
+        if (ch === ")") depth--;
+        if ((ch === ";" || ch === ",") && depth === 0) {
+            args.push(current.trim());
+            current = "";
+        } else {
+            current += ch;
+        }
+    }
+    if (current.trim() !== "") args.push(current.trim());
+    return args;
+}
+
+function evalExpression(expr, visited) {
+    let processed = expr.trim().toUpperCase();
+
+    // Обработка процентов вида 15% -> (15/100)
+    processed = processed.replace(/(\d+(?:[.,]\d+)?)%/g, (_, num) => `(${num.replace(",", ".")}/100)`);
+
+    // Функции с диапазонами: СУММ, СРЗНАЧ, МИН, МАКС, СЧЁТ, СЧЁТЗ
+    const rangeFuncs = [
+        { names: ["СУММ", "SUM"], fn: (vals) => vals.reduce((a, b) => a + b, 0) },
+        { names: ["СРЗНАЧ", "AVERAGE"], fn: (vals) => (vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0) },
+        { names: ["МИН", "MIN"], fn: (vals) => (vals.length ? Math.min(...vals) : 0) },
+        { names: ["МАКС", "MAX"], fn: (vals) => (vals.length ? Math.max(...vals) : 0) },
+        { names: ["СЧЁТ", "СЧЕТ", "COUNT"], fn: (vals) => vals.length }
+    ];
+
+    for (let rf of rangeFuncs) {
+        const pattern = new RegExp(`(?:${rf.names.join("|")})\\(\\$?([A-Z]+)\\$?(\\d+):\\$?([A-Z]+)\\$?(\\d+)\\)`, "g");
+        processed = processed.replace(pattern, (_, c1, r1, c2, r2) => {
+            const vals = getRangeNumericValues(`${c1}${r1}`, `${c2}${r2}`, visited);
+            return rf.fn(vals);
+        });
+    }
+
+    // Функция СЧЁТЗ / COUNTA (считает все непустые ячейки)
+    processed = processed.replace(/(?:СЧЁТЗ|СЧЕТЗ|COUNTA)\(\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)\)/g, (_, c1, r1, c2, r2) => {
+        const vals = getRangeAllValues(`${c1}${r1}`, `${c2}${r2}`, visited);
+        return vals.filter(v => v !== "" && v !== undefined).length;
+    });
+
+    // Функции округления: ОКРУГЛ, ОКРУГЛВВЕРХ, ОКРУГЛВНИЗ
+    const roundRegex = /(ОКРУГЛВВЕРХ|ROUNDUP|ОКРУГЛВНИЗ|ROUNDDOWN|ОКРУГЛ|ROUND)\(([^()]+)\)/g;
+    while (roundRegex.test(processed)) {
+        processed = processed.replace(roundRegex, (_, funcName, innerArgs) => {
+            const parts = splitArgs(innerArgs);
+            if (parts.length < 2) return "#ЗНАЧ!";
+            const numVal = evalExpression(parts[0], visited);
+            const digits = parseInt(evalExpression(parts[1], visited), 10);
+            if (typeof numVal !== "number" || isNaN(digits)) return "#ЗНАЧ!";
+            const factor = Math.pow(10, digits);
+            if (funcName === "ОКРУГЛВВЕРХ" || funcName === "ROUNDUP") {
+                return Math.ceil(numVal * factor - 1e-9) / factor;
+            } else if (funcName === "ОКРУГЛВНИЗ" || funcName === "ROUNDDOWN") {
+                return Math.floor(numVal * factor + 1e-9) / factor;
+            } else {
+                return Math.round(numVal * factor) / factor;
+            }
+        });
+    }
+
+    // Замена десятичных запятых на точки в числах
+    processed = processed.replace(/(\d+),(\d+)/g, "$1.$2");
+
+    // Подстановка значений по адресам ячеек
+    let hasTextError = false;
+    processed = processed.replace(/\$?([A-Z]+)\$?(\d+)/g, (_, col, row) => {
+        const refAddr = `${col}${row}`;
+        const val = evaluateCell(refAddr, new Set(visited));
+        if (typeof val === "string" && val.startsWith("#")) {
+            hasTextError = true;
+            return 0;
+        }
+        if (typeof val === "number") return val;
+        if (val === "") return 0;
+        hasTextError = true;
+        return 0;
+    });
+
+    if (hasTextError) return "#ЗНАЧ!";
+    if (!/^[0-9+\-*/().\s]+$/.test(processed)) return "#ИМЯ?";
+
+    try {
+        const result = Function(`"use strict"; return (${processed})`)();
+        if (!isFinite(result)) return "#ДЕЛ/0!";
+        return Math.round(result * 10000) / 10000;
+    } catch (e) {
+        return "#ЗНАЧ!";
+    }
+}
+
 function evaluateCell(addr, visited = new Set()) {
     if (visited.has(addr)) return "#ЦИКЛ!";
     visited.add(addr);
@@ -151,40 +236,14 @@ function evaluateCell(addr, visited = new Set()) {
         return isNaN(num) ? str : num;
     }
 
-    try {
-        let expr = str.slice(1).toUpperCase().replace(/,/g, ".");
-
-        // Функция СУММ / SUM по диапазону (например, СУММ(D2:D4))
-        expr = expr.replace(/(?:СУММ|SUM)\(\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)\)/g, (_, c1, r1, c2, r2) => {
-            const vals = getRangeValues(`${c1}${r1}`, `${c2}${r2}`, visited);
-            return vals.reduce((acc, v) => acc + (Number(v) || 0), 0);
-        });
-
-        // Функция СРЗНАЧ / AVERAGE по диапазону
-        expr = expr.replace(/(?:СРЗНАЧ|AVERAGE)\(\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)\)/g, (_, c1, r1, c2, r2) => {
-            const vals = getRangeValues(`${c1}${r1}`, `${c2}${r2}`, visited);
-            if (vals.length === 0) return 0;
-            return vals.reduce((acc, v) => acc + (Number(v) || 0), 0) / vals.length;
-        });
-
-        // Подстановка значений по ссылкам на ячейки (учитывая закрепление $)
-        expr = expr.replace(/\$?([A-Z]+)\$?(\d+)/g, (_, col, row) => {
-            const refAddr = `${col}${row}`;
-            const val = evaluateCell(refAddr, new Set(visited));
-            return typeof val === "number" ? val : 0;
-        });
-
-        // Проверка безопасности и вычисление математического выражения
-        if (!/^[0-9+\-*/().\s]+$/.test(expr)) return "#ОШИБКА!";
-        const result = Function(`"use strict"; return (${expr})`)();
-        return Math.round(result * 10000) / 10000;
-    } catch (e) {
-        return "#ЗНАЧ!";
-    }
+    return evalExpression(str.slice(1), visited);
 }
 
-// Получение массива числовых значений из диапазона ячеек
-function getRangeValues(startAddr, endAddr, visited) {
+function getRangeNumericValues(startAddr, endAddr, visited) {
+    return getRangeAllValues(startAddr, endAddr, visited).filter(v => typeof v === "number");
+}
+
+function getRangeAllValues(startAddr, endAddr, visited) {
     const startCol = COL_LETTERS.indexOf(startAddr.match(/[A-Z]+/)[0]);
     const startRow = parseInt(startAddr.match(/\d+/)[0], 10);
     const endCol = COL_LETTERS.indexOf(endAddr.match(/[A-Z]+/)[0]);
@@ -194,13 +253,12 @@ function getRangeValues(startAddr, endAddr, visited) {
     for (let r = Math.min(startRow, endRow); r <= Math.max(startRow, endRow); r++) {
         for (let c = Math.min(startCol, endCol); c <= Math.max(startCol, endCol); c++) {
             const val = evaluateCell(`${COL_LETTERS[c]}${r}`, new Set(visited));
-            if (typeof val === "number") values.push(val);
+            values.push(val);
         }
     }
     return values;
 }
 
-// Пересчёт всей таблицы
 function recalculateAll() {
     document.querySelectorAll("#excel-grid td").forEach(td => {
         const addr = td.dataset.addr;
@@ -209,7 +267,6 @@ function recalculateAll() {
     });
 }
 
-// Проверка решения пользователя по эталонам урока
 function checkSolution() {
     const lesson = COURSE_MODULES[currentModuleIdx].lessons[currentLessonIdx];
     const targetEntries = Object.entries(lesson.targets);
@@ -224,17 +281,23 @@ function checkSolution() {
 
     targetEntries.forEach(([addr, rule]) => {
         const td = document.querySelector(`#excel-grid td[data-addr="${addr}"]`);
-        const rawFormula = String(sheetData[addr] || "").toUpperCase();
+        const rawInput = String(sheetData[addr] || "").trim();
+        const rawUpper = rawInput.toUpperCase();
         const computedVal = evaluateCell(addr);
 
-        let isValueOk = Math.abs(Number(computedVal) - rule.expectedValue) < 0.01;
-        let isFormulaOk = true;
+        let isValueOk = false;
+        if (rule.expectedText !== undefined) {
+            isValueOk = String(computedVal).trim().toUpperCase() === rule.expectedText.toUpperCase();
+        } else {
+            isValueOk = typeof computedVal === "number" && Math.abs(computedVal - rule.expectedValue) < 0.01;
+        }
 
-        if (!rawFormula.startsWith("=")) {
+        let isFormulaOk = true;
+        if (!rule.allowPlainNumber && !rawUpper.startsWith("=")) {
             isFormulaOk = false;
             errorDetails.push(`В ячейке ${addr} нужно ввести формулу через знак =, а не просто число.`);
         } else if (rule.requiredFormulaPart) {
-            const hasRequired = rule.requiredFormulaPart.some(part => rawFormula.includes(part.toUpperCase()));
+            const hasRequired = rule.requiredFormulaPart.some(part => rawUpper.includes(part.toUpperCase()));
             if (!hasRequired) {
                 isFormulaOk = false;
                 errorDetails.push(`В ячейке ${addr} не хватает обязательного элемента (${rule.requiredFormulaPart.join(" или ")}).`);
@@ -247,13 +310,14 @@ function checkSolution() {
             td.classList.add("cell-error");
             allCorrect = false;
             if (isFormulaOk && !isValueOk) {
-                errorDetails.push(`В ячейке ${addr} получилось ${computedVal}, а ожидалось ${rule.expectedValue}.`);
+                const expectedShow = rule.expectedText !== undefined ? rule.expectedText : rule.expectedValue;
+                errorDetails.push(`В ячейке ${addr} получилось «${computedVal}», а ожидалось «${expectedShow}».`);
             }
         }
     });
 
     if (allCorrect) {
-        showFeedback("success", "🎉 Отлично! Все формулы и расчёты выполнены верно. Можете переходить к следующему уроку!");
+        showFeedback("success", "🎉 Отлично! Все расчёты выполнены верно. Можете переходить к следующему уроку!");
         if (!completedLessons.includes(lesson.id)) {
             completedLessons.push(lesson.id);
             localStorage.setItem("excel_logistics_done", JSON.stringify(completedLessons));
@@ -261,7 +325,7 @@ function checkSolution() {
             loadLesson(currentModuleIdx, currentLessonIdx);
         }
     } else {
-        showFeedback("error", "❌ Есть ошибки: " + (errorDetails[0] || "Проверьте формулы в подсвеченных красным ячейках."));
+        showFeedback("error", "❌ Есть ошибки: " + (errorDetails[0] || "Проверьте подсвеченные красным ячейки."));
     }
 }
 
@@ -275,7 +339,6 @@ function hideFeedback() {
     document.getElementById("feedback-box").className = "feedback-box hidden";
 }
 
-// Обновление шкалы прогресса в шапке
 function updateProgress() {
     let total = 0;
     COURSE_MODULES.forEach(m => {
@@ -283,12 +346,12 @@ function updateProgress() {
             if (Object.keys(l.targets).length > 0) total++;
         });
     });
+
     const done = completedLessons.length;
     document.getElementById("progress-text").textContent = `Прогресс: ${done} / ${total}`;
     document.getElementById("progress-fill").style.width = total > 0 ? `${(done / total) * 100}%` : "0%";
 }
 
-// Настройка обработчиков событий (ввод формул, Enter, кнопки)
 function setupEventListeners() {
     const formulaInput = document.getElementById("formula-input");
     formulaInput.addEventListener("input", (e) => {
