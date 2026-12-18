@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Excel для логиста — Интерактивный курс и тренажер</title>
-    <link rel="stylesheet" href="style.css?v=4">
-    <!-- Библиотека SheetJS для генерации реальных .xlsx файлов -->
+    <link rel="stylesheet" href="style.css?v=6">
+    <!-- Библиотека SheetJS для генерации реальных файлов .xlsx -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
@@ -14,27 +14,32 @@
             <span class="excel-badge">X</span>
             <div>
                 <h1>Excel для логиста</h1>
-                <span class="subtitle">Полный курс: теория + практика</span>
+                <span class="subtitle">Профпереподготовка: теория + практика</span>
             </div>
         </div>
-        <div class="progress-wrapper">
+
+        <div class="progress-wrapper" title="Ваш общий прогресс по курсу">
             <span id="progress-text">Прогресс: 0 / 0</span>
             <div class="progress-bar">
                 <div id="progress-fill" class="progress-fill"></div>
             </div>
+            <button id="reset-progress-btn" class="btn-icon-tiny" title="Сбросить весь прогресс">↺</button>
         </div>
+
         <div class="header-actions">
-            <button id="export-xlsx-btn" class="btn-secondary" title="Скачать текущую таблицу в формате .xlsx для работы в десктопном Excel">📥 Скачать .xlsx</button>
-            <button id="layout-btn" class="btn-secondary" title="Переключить расположение теории и таблицы">⇄ Вид экрана</button>
-            <button id="hotkeys-btn" class="btn-secondary">⌨️ Шпаргалка</button>
+            <button id="font-size-btn" class="btn-secondary" title="Изменить размер текста">Аа</button>
+            <button id="tour-btn" class="btn-secondary" title="Как пользоваться тренажером">❓ Как учиться</button>
+            <button id="layout-btn" class="btn-secondary" title="Повернуть расположение теории и таблицы">⇄ Вид</button>
+            <button id="export-xlsx-btn" class="btn-secondary" title="Скачать таблицу урока в настоящий Excel">📥 .xlsx</button>
+            <button id="hotkeys-btn" class="btn-secondary">⌨️ Клавиши</button>
         </div>
     </header>
 
     <div id="main-container" class="main-container">
-        <!-- Левая/верхняя колонка: Навигация + Теория -->
+        <!-- Левая панель: Навигация + Педагогическая теория -->
         <aside class="sidebar">
             <div class="module-selector">
-                <label for="module-select">Модуль курса:</label>
+                <label for="module-select">Модуль программы:</label>
                 <select id="module-select"></select>
             </div>
             <div id="lesson-tabs" class="lesson-tabs"></div>
@@ -42,20 +47,27 @@
             <div class="theory-container">
                 <h2 id="lesson-title">Загрузка...</h2>
                 <div id="lesson-theory" class="theory-content"></div>
+
                 <div class="task-box">
                     <h3>🎯 Практическое задание</h3>
                     <div id="lesson-task"></div>
                 </div>
+
+                <!-- Удобная навигация между уроками прямо под заданием -->
+                <div class="lesson-nav-footer">
+                    <button id="prev-lesson-btn" class="btn-secondary">← Предыдущий урок</button>
+                    <button id="next-lesson-nav-btn" class="btn-secondary">Следующий урок →</button>
+                </div>
             </div>
         </aside>
 
-        <!-- Правая/нижняя колонка: Табличный симулятор -->
+        <!-- Правая панель: Интерактивный табличный симулятор -->
         <main class="workspace">
             <div class="formula-wrapper">
                 <div class="formula-bar">
-                    <div id="active-cell-label" class="cell-address">A1</div>
+                    <div id="active-cell-label" class="cell-address" title="Адрес активной ячейки">A1</div>
                     <div class="fx-icon">fx</div>
-                    <input type="text" id="formula-input" placeholder="Печатайте прямо в ячейке или здесь (клик по ячейке вставляет адрес)..." autocomplete="off">
+                    <input type="text" id="formula-input" placeholder="Кликните на жёлтую ячейку и введите формулу с символа = ..." autocomplete="off">
                 </div>
                 <div id="formula-helper" class="formula-helper hidden"></div>
             </div>
@@ -68,12 +80,48 @@
                 <div class="action-buttons">
                     <button id="check-btn" class="btn-primary">✅ Проверить решение</button>
                     <button id="hint-btn" class="btn-secondary">💡 Подсказка</button>
-                    <button id="solution-btn" class="btn-warning hidden">👁 Показать ответ</button>
-                    <button id="reset-btn" class="btn-ghost">🔄 Сбросить таблицу</button>
+                    <button id="show-answer-btn" class="btn-warning hidden">👁 Показать ответ</button>
+                    <button id="reset-btn" class="btn-ghost">🔄 Очистить ячейки</button>
                 </div>
                 <div id="feedback-box" class="feedback-box hidden"></div>
             </div>
         </main>
+    </div>
+
+    <!-- Приветственный мини-тур (Онбординг) -->
+    <div id="tour-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>👋 Добро пожаловать в тренажер «Excel для логиста»!</h3>
+                <button id="close-tour" class="btn-ghost">✖</button>
+            </div>
+            <div class="tour-steps">
+                <div class="tour-step-card">
+                    <span class="tour-num">1</span>
+                    <div>
+                        <strong>Изучите теорию слева</strong>
+                        <p>Каждый урок построен от реальной задачи логиста: зачем нужна функция, пошаговый алгоритм и разбор на примере.</p>
+                    </div>
+                </div>
+                <div class="tour-step-card">
+                    <span class="tour-num">2</span>
+                    <div>
+                        <strong>Кликните один раз в жёлтую ячейку</strong>
+                        <p>Редактор откроется сразу внутри ячейки! Формула всегда начинается со знака <code>=</code>. Можете кликать по другим ячейкам, чтобы подставлять их адреса, и тянуть зелёный уголок вниз.</p>
+                    </div>
+                </div>
+                <div class="tour-step-card">
+                    <span class="tour-num">3</span>
+                    <div>
+                        <strong>Нажмите «Проверить решение»</strong>
+                        <p>Умный помощник проверит не только итоговую цифру, но и саму формулу, а при ошибке подскажет, что именно поправить.</p>
+                    </div>
+                </div>
+            </div>
+            <div style="margin-top: 16px; text-align: right;">
+                <button id="start-learning-btn" class="btn-primary">🚀 Понятно, приступить к обучению!</button>
+            </div>
+        </div>
     </div>
 
     <!-- Модальное окно со шпаргалкой -->
@@ -85,32 +133,29 @@
             </div>
             <ul class="hotkeys-list">
                 <li><strong>F4</strong> — закрепление ссылки (переключает <code>A1</code> → <code>$A$1</code> → <code>A$1</code> → <code>$A1</code>).</li>
-                <li><strong>Ctrl + D</strong> — протянуть формулу или значение из верхней ячейки вниз (также можно тянуть за зелёный уголок ячейки мышкой).</li>
-                <li><strong>Стрелки / Enter / Tab</strong> — быстрая навигация по ячейкам таблицы.</li>
-                <li><strong>Ctrl + Shift + L</strong> — включить/выключить фильтры в шапке таблицы.</li>
-                <li><strong>Ctrl + T</strong> — преобразовать диапазон в «Умную таблицу».</li>
-                <li><strong>Ctrl + Стрелка</strong> — мгновенный прыжок к краю заполненной таблицы.</li>
+                <li><strong>Ctrl + D</strong> — протянуть формулу из верхней ячейки вниз (или тяните за зелёный уголок мышкой).</li>
+                <li><strong>Ctrl + E</strong> — мгновенное заполнение (Flash Fill) по образцу.</li>
+                <li><strong>Ctrl + Shift + L</strong> — включить или выключить автофильтры в шапке таблицы.</li>
+                <li><strong>Ctrl + T</strong> — превратить диапазон в «Умную таблицу».</li>
                 <li><strong>Alt + =</strong> — быстрая автосумма (<code>=СУММ(...)</code>).</li>
             </ul>
         </div>
     </div>
 
-    <!-- Инициализация общего массива модулей -->
+    <!-- Модульная база уроков (Модули 1–8) -->
     <script>
         window.COURSE_MODULES = [];
     </script>
+    <script src="module1.js?v=6"></script>
+    <script src="module2.js?v=6"></script>
+    <script src="module3.js?v=6"></script>
+    <script src="module4.js?v=6"></script>
+    <script src="module5.js?v=6"></script>
+    <script src="module6.js?v=6"></script>
+    <script src="module7.js?v=6"></script>
+    <script src="module8.js?v=6"></script>
 
-    <!-- Подключение отдельных файлов модулей -->
-    <script src="module1.js"></script>
-    <script src="module2.js"></script>
-    <script src="module3.js"></script>
-    <script src="module4.js"></script>
-    <script src="module5.js"></script>
-    <script src="module6.js"></script>
-    <script src="module7.js"></script>
-    <script src="module8.js"></script>
-
-    <!-- Запуск движка тренажера -->
-    <script src="engine.js?v=4"></script>
+    <!-- Движок тренажера -->
+    <script src="engine.js?v=6"></script>
 </body>
 </html>
