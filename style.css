@@ -12,10 +12,15 @@
     --text-main: #f3f4f6;
     --text-secondary: #d1d5db;
     --text-muted: #9ca3af;
-    --target-bg: rgba(245, 158, 11, 0.11);
+    --target-bg: rgba(245, 158, 11, 0.12);
     --target-border: #f59e0b;
     --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
     --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+    --theory-font-size: 14.5px;
+}
+
+body.font-large {
+    --theory-font-size: 16.5px;
 }
 
 * {
@@ -104,17 +109,17 @@ body {
 .progress-wrapper {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     font-size: 13px;
     font-weight: 500;
-    background: rgba(0, 0, 0, 0.2);
-    padding: 6px 14px;
+    background: rgba(0, 0, 0, 0.22);
+    padding: 6px 12px 6px 14px;
     border-radius: 20px;
     border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .progress-bar {
-    width: 130px;
+    width: 120px;
     height: 7px;
     background: rgba(255, 255, 255, 0.2);
     border-radius: 99px;
@@ -129,16 +134,37 @@ body {
     transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.btn-icon-tiny {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    border: none;
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.btn-icon-tiny:hover {
+    background: rgba(239, 68, 68, 0.7);
+}
+
 .header-actions {
     display: flex;
     align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
 }
 
 /* Основная сетка экрана */
 .main-container {
     display: grid;
-    grid-template-columns: minmax(400px, 520px) 1fr;
+    grid-template-columns: minmax(410px, 530px) 1fr;
     flex: 1;
     overflow: hidden;
 }
@@ -235,7 +261,7 @@ body {
 }
 
 .lesson-tab.completed {
-    border-color: rgba(16, 185, 129, 0.4);
+    border-color: rgba(16, 185, 129, 0.45);
 }
 
 .lesson-tab.completed::after {
@@ -264,7 +290,7 @@ body {
 
 .theory-content p {
     margin-bottom: 12px;
-    font-size: 14.5px;
+    font-size: var(--theory-font-size);
     color: var(--text-secondary);
 }
 
@@ -281,7 +307,7 @@ body {
     padding: 12px 15px;
     border-radius: 8px;
     margin-bottom: 16px;
-    font-size: 13.8px;
+    font-size: calc(var(--theory-font-size) - 0.5px);
     color: #dbeafe;
 }
 
@@ -289,7 +315,7 @@ body {
     color: #93c5fd;
     display: block;
     margin-bottom: 4px;
-    font-size: 12.5px;
+    font-size: 12px;
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
@@ -304,7 +330,7 @@ body {
 }
 
 .edu-steps-title {
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -325,7 +351,7 @@ body {
     counter-increment: step-counter;
     position: relative;
     padding-left: 28px;
-    font-size: 13.8px;
+    font-size: calc(var(--theory-font-size) - 0.5px);
     color: var(--text-secondary);
     line-height: 1.5;
 }
@@ -334,7 +360,7 @@ body {
     content: counter(step-counter);
     position: absolute;
     left: 0;
-    top: 1px;
+    top: 2px;
     width: 20px;
     height: 20px;
     background: rgba(16, 185, 129, 0.2);
@@ -355,12 +381,12 @@ body {
     border-radius: 8px;
     padding: 14px 16px;
     margin: 14px 0;
-    font-size: 13.5px;
+    font-size: calc(var(--theory-font-size) - 0.5px);
     color: #e5e7eb;
 }
 
 .edu-example-title {
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -377,7 +403,7 @@ body {
     padding: 12px 15px;
     border-radius: 8px;
     margin: 14px 0;
-    font-size: 13.5px;
+    font-size: calc(var(--theory-font-size) - 0.5px);
     color: #fee2e2;
 }
 
@@ -398,7 +424,7 @@ body {
 .theory-content ul li {
     position: relative;
     padding-left: 20px;
-    font-size: 14px;
+    font-size: var(--theory-font-size);
     color: var(--text-secondary);
     line-height: 1.55;
 }
@@ -415,7 +441,8 @@ body {
 
 /* Стилизация формул и inline-кода */
 .theory-content code,
-.task-box code {
+.task-box code,
+.tour-step-card code {
     background: #232834;
     padding: 2px 7px;
     border-radius: 5px;
@@ -433,7 +460,7 @@ body {
     border-left: 4px solid #34d399;
     padding: 13px 16px;
     margin: 16px 0;
-    font-size: 13.5px;
+    font-size: calc(var(--theory-font-size) - 0.5px);
     border-radius: 8px;
     color: #ecfdf5;
     box-shadow: var(--shadow-sm);
@@ -465,7 +492,7 @@ body {
 }
 
 .task-box p {
-    font-size: 14px;
+    font-size: var(--theory-font-size);
     color: #fef3c7;
     margin-bottom: 8px;
 }
@@ -482,7 +509,7 @@ body {
 .task-box ul li {
     position: relative;
     padding-left: 18px;
-    font-size: 13.5px;
+    font-size: calc(var(--theory-font-size) - 0.5px);
     color: #fde68a;
 }
 
@@ -494,6 +521,16 @@ body {
     font-weight: bold;
     font-size: 16px;
     line-height: 1.2;
+}
+
+/* Навигация между уроками внизу левой панели */
+.lesson-nav-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-color);
 }
 
 /* Правая панель: Рабочая область таблицы */
@@ -594,9 +631,9 @@ body {
 .excel-grid th,
 .excel-grid td {
     border: 1px solid var(--border-color);
-    min-height: 38px;
+    min-height: 40px;
     padding: 8px 12px;
-    font-size: 13.5px;
+    font-size: 14px;
     white-space: normal;
     word-break: break-word;
     line-height: 1.4;
@@ -620,7 +657,7 @@ body {
     cursor: cell;
     background: var(--bg-panel);
     color: var(--text-main);
-    min-width: 105px;
+    min-width: 110px;
     position: relative;
     transition: background-color 0.12s;
 }
@@ -650,13 +687,14 @@ body {
 .inline-cell-editor {
     width: 100%;
     height: 100%;
-    background: var(--bg-main);
+    background: #0b0d10;
     color: #ffffff;
-    border: none;
+    border: 1px solid #34d399;
+    border-radius: 4px;
     outline: none;
-    font-family: Consolas, monospace;
-    font-size: 13.5px;
-    padding: 0;
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 14px;
+    padding: 3px 6px;
 }
 
 /* Маркер протягивания */
@@ -664,8 +702,8 @@ body {
     position: absolute;
     right: -4px;
     bottom: -4px;
-    width: 10px;
-    height: 10px;
+    width: 11px;
+    height: 11px;
     background-color: #34d399;
     border: 2px solid #0f1115;
     border-radius: 2px;
@@ -743,6 +781,12 @@ button {
     gap: 6px;
 }
 
+button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
 button.hidden {
     display: none;
 }
@@ -753,7 +797,7 @@ button.hidden {
     box-shadow: 0 2px 6px rgba(16, 124, 65, 0.3);
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
     background: #13914c;
     transform: translateY(-1px);
 }
@@ -764,7 +808,7 @@ button.hidden {
     border-color: var(--border-color);
 }
 
-.btn-secondary:hover {
+.btn-secondary:hover:not(:disabled) {
     background: var(--bg-hover);
     border-color: #4b5563;
 }
@@ -775,7 +819,7 @@ button.hidden {
     border-color: rgba(245, 158, 11, 0.5);
 }
 
-.btn-warning:hover {
+.btn-warning:hover:not(:disabled) {
     background: rgba(245, 158, 11, 0.28);
 }
 
@@ -784,7 +828,7 @@ button.hidden {
     color: var(--text-muted);
 }
 
-.btn-ghost:hover {
+.btn-ghost:hover:not(:disabled) {
     background: var(--bg-panel);
     color: var(--text-main);
 }
@@ -793,7 +837,7 @@ button.hidden {
 .feedback-box {
     padding: 12px 16px;
     border-radius: 8px;
-    font-size: 13.5px;
+    font-size: 13.8px;
     line-height: 1.5;
     display: flex;
     align-items: center;
@@ -824,11 +868,11 @@ button.hidden {
     border: 1px solid rgba(59, 130, 246, 0.5);
 }
 
-/* Модальное окно со шпаргалкой */
+/* Модальные окна и приветственный тур */
 .modal {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.75);
+    background: rgba(0, 0, 0, 0.78);
     backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
@@ -846,7 +890,7 @@ button.hidden {
     border: 1px solid var(--border-color);
     padding: 24px;
     border-radius: 12px;
-    max-width: 560px;
+    max-width: 580px;
     width: 92%;
     box-shadow: var(--shadow-md);
 }
@@ -858,6 +902,49 @@ button.hidden {
     margin-bottom: 16px;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--border-color);
+}
+
+.tour-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.tour-step-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    background: var(--bg-elevated);
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+}
+
+.tour-num {
+    width: 28px;
+    height: 28px;
+    background: var(--excel-green);
+    color: #ffffff;
+    font-weight: 800;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 14px;
+}
+
+.tour-step-card strong {
+    display: block;
+    color: #ffffff;
+    font-size: 14.5px;
+    margin-bottom: 4px;
+}
+
+.tour-step-card p {
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    line-height: 1.45;
 }
 
 .hotkeys-list {
